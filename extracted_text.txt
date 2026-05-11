@@ -1,0 +1,27 @@
+CASH RECEIPT
+Shop Name
+Address: Lorem Ipsum 3/18
+Tel: 0987 123 890 56/8
+Date: MM/DD/YYYY
+Manager: Lorem ipsum
+Lorem 2.15
+Ipsum 8.75
+Dolor sit 3.50
+Price 14.40
+Tax 1.25
+Total 15.65
+
+
+CASH RECEIPT
+Shop Name
+Address: Lorem Ipsum 3/18
+Tel: 0987 123 890 56/8
+Date: MM/DD/YYYY
+Manager: Lorem ipsum
+Lorem 7.20
+ipsum 3.30
+Dolor sit 6.25
+Price 16.75
+Sale 2.10
+Tax 1.60
+Total 16.25
