@@ -15,7 +15,7 @@ def image_to_base64(image_path):
 # Extract text from image via URL (download → base64 → LLM)
 # ---------------------------------------------------------
 def image_to_text_from_url(image_url):
-    """Downloads image from URL, converts to base64, sends to deepseek-r1."""
+    """Downloads image from URL, converts to base64, sends to qwen3.5:2b."""
     img_bytes = requests.get(image_url).content
     image_base64 = base64.b64encode(img_bytes).decode("utf-8")
 

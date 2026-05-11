@@ -1,11 +1,23 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "image-to-text-using-ollama"
 version = "0.1.0"
-description = "Add your description here"
+description = "Local & Cloud LLM OCR using Ollama & OpenRouter for image-to-text extraction"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "ollama>=0.6.1",
     "python-dotenv>=1.0.0",
     "requests>=2.32.5",
+]
+
+# Flat layout with two top-level modules: setuptools needs an explicit list,
+# otherwise automatic discovery errors with "multiple top-level modules".
+[tool.setuptools]
+py-modules = [
+    "image_to_text_using_ollama",
+    "image_to_text_using_openrouter",
 ]

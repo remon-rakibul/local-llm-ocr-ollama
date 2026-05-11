@@ -1,175 +1,170 @@
-# 📘 **Local LLM OCR using Ollama (Free & Offline Image-to-Text Extraction)**
+# local-llm-ocr-ollama
 
-This project demonstrates **OCR (Optical Character Recognition)** using **locally running LLMs** via **Ollama** — completely **free**, **private**, and **offline**.
-No API keys, no external calls, no cloud costs.
+Image-to-text extraction with vision-capable language models. Two interchangeable backends are provided:
 
-It works with any vision-enabled Ollama model such as:
+- **Local** — `image_to_text_using_ollama.py`, using [Ollama](https://ollama.com/) for fully offline inference.
+- **Cloud** — `image_to_text_using_openrouter.py`, using the [OpenRouter](https://openrouter.ai/) API to reach hosted vision models.
 
-* `qwen2.5vl:3b`
-* `llava` models
-* `moondream`
-* any future Ollama models supporting image input
+Both modules accept a local file path or a remote image URL, encode the image as base64, prompt a vision model to extract text, and return the model's response as a string.
 
----
+## Why an LLM for OCR
 
-## 🚀 **Features**
+Vision language models often outperform traditional OCR engines on noisy scans, small or faint text, mixed layouts, and short handwritten passages, because they reason about context rather than purely matching glyph shapes. The trade-offs are model size, latency, and — for the cloud path — cost and data-handling considerations.
 
-* **100% free, offline OCR**
-* Works with any **vision-enabled LLM in Ollama**
-* Supports:
+## Project layout
 
-  * 🖼️ Local images
-  * 🌐 Online image URLs (download → base64 → LLM)
-* Preserves text order and completeness
-* Easy to modify for structured JSON output
-* Privacy-friendly: image never leaves your machine
+| File | Purpose |
+|------|---------|
+| `image_to_text_using_ollama.py` | Calls a local Ollama model via the `ollama` Python client. |
+| `image_to_text_using_openrouter.py` | Calls an OpenRouter vision model over HTTPS using `requests`. |
+| `pyproject.toml` | Project metadata, dependencies, and build configuration. |
 
----
+Each module exposes the same three helpers:
 
-## 🛠️ **Requirements**
+| Function | Description |
+|----------|-------------|
+| `image_to_base64(image_path)` | Read a local image file and return its base64 string. |
+| `image_to_text_from_base64(image_base64)` | Send a base64 image to the configured model and return the extracted text. |
+| `image_to_text_from_url(image_url)` | Download an image, base64-encode it, then call `image_to_text_from_base64`. |
 
-* Python 3.8+
-* Ollama installed locally
-  👉 [https://ollama.com/download](https://ollama.com/download)
-* A vision-capable model pulled in Ollama:
+## Requirements
+
+- **Python 3.12 or newer** (declared in `pyproject.toml`).
+- **Ollama** running locally if you intend to use the offline backend. Install from [ollama.com/download](https://ollama.com/download) and pull a vision-capable model that matches the value passed to `ollama.chat(model=...)` in `image_to_text_using_ollama.py`.
+- **OpenRouter API key** if you intend to use the cloud backend. Create an account at [openrouter.ai](https://openrouter.ai/) and generate a key.
+
+## Installation
+
+The project is configured for setuptools and is installable from `pyproject.toml`. The recommended workflow is [`uv`](https://docs.astral.sh/uv/), which manages the virtual environment and lockfile automatically.
+
+### Option 1 — uv (recommended)
+
+From the repository root:
 
 ```bash
-ollama pull qwen2.5vl:3b
-# or any other vision-enabled model
+uv sync
 ```
 
-Install Python dependencies:
+What this does:
+
+- Creates a project-local `.venv/` if one does not already exist.
+- Resolves the dependencies declared in `pyproject.toml`.
+- Installs them into `.venv/`.
+- Writes (or refreshes) `uv.lock` so the environment is reproducible.
+
+Run any project script through `uv run`, which keeps the environment up to date before executing:
 
 ```bash
-pip install requests
+uv run python image_to_text_using_ollama.py
+uv run python image_to_text_using_openrouter.py
 ```
 
-(Ollama's Python client comes built into the package when Ollama is installed.)
+If you prefer to activate the environment explicitly:
 
----
+```bash
+source .venv/bin/activate    # macOS / Linux
+.venv\Scripts\activate       # Windows
+```
 
-## 📦 **Project Structure**
+To install this project itself as a package alongside its dependencies (useful when importing the modules from other code):
 
-### ✔️ `image_to_base64(image_path)`
+```bash
+uv pip install -e .
+```
 
-Converts any local image to a Base64 string.
+### Option 2 — pip with a venv
 
-### ✔️ `image_to_text_from_url(image_url)`
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -e .
+```
 
-Downloads the image → converts to Base64 → sends to local LLM.
+Editable mode (`-e`) is recommended while developing so edits to the `.py` files are picked up without reinstalling. Drop the `-e` for a regular install.
 
-### ✔️ `image_to_text_from_base64(image_base64)`
+### Option 3 — pip without installing the project
 
-Sends Base64 image directly to the LLM for OCR.
+If you only want the third-party dependencies on the path and intend to run the scripts directly:
 
----
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r <(python -c "import tomllib,sys; print('\n'.join(tomllib.load(open('pyproject.toml','rb'))['project']['dependencies']))")
+```
 
-## 🧠 **Why Local LLM OCR?**
+`uv` users can do the same with `uv pip install -r pyproject.toml`.
 
-Traditional OCR tools struggle with:
+## Configuration
 
-* Small text
-* Handwritten notes
-* Blurry/low-quality images
-* Mixed text layouts
+### OpenRouter
 
-LLM-based OCR:
+Create a `.env` file in the working directory (or otherwise export the variable in your shell):
 
-* Understands context
-* Reconstructs partial text
-* Keeps reading order
-* Works even on messy images
+```env
+OPENROUTER_API_KEY=sk-or-v1-...
+```
 
-And with **Ollama**, you get all that **fully offline**.
+`image_to_text_using_openrouter.py` loads this through `python-dotenv` on import. The model is selected by the `MODEL` constant at the top of the file (default: `qwen/qwen2.5-vl-72b-instruct`); replace it with any vision-capable model available to your OpenRouter account. The `HTTP-Referer` header in the request is optional and can be edited to reflect your application URL for OpenRouter analytics.
 
----
+### Ollama
 
-## 🧪 **Usage Example**
+Start the Ollama service and pull at least one vision-capable model. Then update the `model=` argument inside `ollama.chat(...)` in `image_to_text_using_ollama.py` to match the model you have available locally.
 
-### **Extract text from a local image**
+## Usage
+
+### Run the bundled examples
+
+Each module includes an `if __name__ == "__main__":` block that:
+
+1. Reads a local image at `Receipt-Dataset.jpg` (replace with your own path).
+2. Encodes it to base64.
+3. Calls the model and prints the extracted text.
+4. Writes the result to `extracted_text.txt`.
+
+```bash
+uv run python image_to_text_using_ollama.py
+uv run python image_to_text_using_openrouter.py
+```
+
+### Import as a library
 
 ```python
-local_image_path = "image.jpg"
-image_base64 = image_to_base64(local_image_path)
+from image_to_text_using_ollama import (
+    image_to_base64,
+    image_to_text_from_base64,
+    image_to_text_from_url,
+)
 
-text = image_to_text_from_base64(image_base64)
-print(text)
+text = image_to_text_from_base64(image_to_base64("scan.png"))
+# text = image_to_text_from_url("https://example.com/page.jpg")
 ```
 
-### **Extract text from an online image**
+The OpenRouter module exposes the same names and is imported the same way.
 
-```python
-image_url = "https://example.com/sample.jpg"
-text = image_to_text_from_url(image_url)
-print(text)
-```
+### A note on image MIME types
 
-### **Save output to a text file**
+The OpenRouter request currently encodes images as `data:image/jpeg;base64,...`. If your input is not JPEG (for example PNG), either convert it before sending or update the data URL prefix in `image_to_text_using_openrouter.py` to match the actual format.
 
-```python
-with open("extracted_text.txt", "w", encoding="utf-8") as f:
-    f.write(text)
-```
+## Limitations and intended use
 
----
+These scripts are intentionally minimal and meant as a starting point:
 
-## 🔁 **Replace the Model Easily**
+- URL downloads use `requests.get` without timeouts, size limits, or content-type validation.
+- There is no retry logic, structured error handling, or response schema enforcement.
+- Output is whatever the model returns, including any preamble or formatting it chooses.
 
-Change this:
+For production use you should add appropriate networking safeguards, validate model outputs, and consider rate limiting and caching.
 
-```python
-model="qwen2.5vl:3b"
-```
+## Contributing
 
-To any Ollama vision model:
+Pull requests are welcome. Useful directions include:
 
-```python
-model="llava:13b"
-model="moondream:latest"
-model="bakllava"
-model="llama3.2-vision"
-```
+- A command-line interface for ad-hoc extraction.
+- Batch processing across a directory of images.
+- Structured JSON output via a constrained prompt or post-processing.
+- Hardening the URL-fetch path (timeouts, max size, content-type checks).
+- Benchmarks comparing local and hosted models on representative inputs.
 
-No other changes needed.
+## License
 
----
-
-## 🧩 **Full Script Included**
-
-This repository contains:
-
-* Local image → OCR
-* URL image → OCR
-* Base64 utilities
-* Text saving to `.txt`
-
-Everything ready to use out of the box.
-
----
-
-## 🎯 **Use Cases**
-
-* Extract text from scanned documents
-* Read PDFs (after converting PDF → image)
-* OCR for receipts & invoices
-* Handwritten note transcription
-* Desktop automation
-* Data extraction & cleanup
-
----
-
-## 🤝 Contributing
-
-Pull requests are welcome!
-You can extend this to:
-
-* OCR → JSON structuring
-* Multi-image batch processing
-* CLI tool
-* GUI for drag-and-drop OCR
-
----
-
-## 📄 License
-
-MIT License — free for personal & commercial use.
+MIT License — free for personal and commercial use.
